@@ -68,9 +68,14 @@ Captures du rendu original, sans preset ReShade :
 <img src="https://image.noelshack.com/fichiers/2026/52/3/1798038953-2026-12-13-22h32-52.jpg">
 
 <img src="https://image.noelshack.com/fichiers/2026/52/3/1798038953-2026-12-14-16h37-39.jpg">
+📸 Outils photo – Je montre comment l'activer
+<img src="https://image.noelshack.com/fichiers/2026/52/3/1798044816-2026-12-23-17h48-14.jpg">
+<img src="https://image.noelshack.com/fichiers/2026/52/3/1798044819-2026-12-23-17h20-22.jpg">
+<img src="https://image.noelshack.com/fichiers/2026/52/3/1798044814-2026-12-23-17h47-42.jpg">
+<img src="https://image.noelshack.com/fichiers/2026/52/3/1798044814-2026-12-23-17h47-52.jpg">
 
 🍸 OptiScaler-x4 – Installateur simplifié
-
+ 
 OptiScaler-x4 regroupe les exécutables nécessaires à l'installation de ReShade-OptiScaler.
 
 Le projet propose deux possibilités d'installation :
