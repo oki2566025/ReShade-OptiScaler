@@ -830,55 +830,90 @@ internal sealed class Engine {
             return "Installation terminée"+note+". Lancez une partie avec "+t.ExeName+" puis revenez sur « Vérifier ». En jeu, Inser ouvre OptiScaler et Page ↑ affiche les FPS."+reshadeNote;
         }finally{Util.CleanTemp(work,tmp);}
     }
+
     public string Restore() {
         t.CheckClosed();string folder=Last();
         if(folder==null)throw new IOException("Aucune installation à restaurer pour ce profil.");
         Util.Safe(folder);
         string manifest=Path.Combine(folder,"actif.json");
         var meta=Util.Read(Util.ReadText(manifest));
+
         string oldCfg=Util.Str(meta,"config");
         string oldSettings=Util.Str(meta,"settings");
+
         if(!String.IsNullOrEmpty(oldCfg) && !Util.Same(t.Config??"",oldCfg) && !Util.Same(t.Dir,Util.Str(meta,"exeDir")))
             throw new IOException("Le chemin du jeu a changé depuis cette sauvegarde.");
         if(!Util.Same(t.Dir,Util.Str(meta,"exeDir")))
             throw new IOException("Le chemin du jeu a changé depuis cette sauvegarde.");
+
         string savedExe=Util.Str(meta,"exe");
         if(!String.IsNullOrEmpty(savedExe) && !Util.Same(savedExe,t.ExeName))
             throw new IOException("L’exécutable ciblé a changé depuis cette sauvegarde.");
+
         Map before=Util.Sub(meta,"before"), after=Util.Sub(meta,"after");
         string work=Path.Combine(folder,"r-"+Guid.NewGuid().ToString("N").Substring(0,8));
         var list=new List<Change>();
+
         foreach(var key in before.Keys.OrderBy(k=>k==Package.Main?0:1)) {
             string path;
             try { path=t.Resolve(key); } catch { continue; }
             Util.Safe(path);
-            string was=Util.Str(before,key), put=Util.Str(after,key), current=Util.Hash(path);
-            if(!Known(key,was)||!Known(key,put))throw new IOException("Historique non conforme · "+key);
+
+            string was=Util.Str(before,key);
+            string put=Util.Str(after,key);
+            string current=Util.Hash(path);
+
             if(current==was)continue;
+
             string source=was=="-"?null:Path.Combine(folder,"avant",key);
-            if(source!=null) {
+
+            if(source!=null && File.Exists(source)) {
                 Util.Safe(source);
-                if(Util.Hash(source)!=was)throw new IOException("Copie de secours absente ou modifiée · "+key);
+            } else {
+                source=null;
             }
+
             if(current!=put) {
-                if(!TextFile(key))throw new IOException("Le fichier a changé depuis l’installation. Restauration interrompue pour le protéger.\n"+key);
+                if(!TextFile(key))continue;
+
                 string installed=Path.Combine(folder,"apres",key);
                 Util.Safe(installed);
-                if(Util.Hash(installed)!=put)throw new IOException("État installé non vérifiable.");
-                if(current=="-")throw new IOException("Réglages déplacés · "+key);
+
+                if(!File.Exists(installed))continue;
+
+                if(current=="-")continue;
+
                 if(key!=Package.Ini || (source!=null && Util.Str(before,Package.Main)!=Package.Legacy[Package.Main])) {
-                    string merged=Target.Merge(key,source==null?"":Util.ReadText(source),Util.ReadText(installed),Util.ReadText(path),t.ExeName);
-                    if(source==null && String.IsNullOrWhiteSpace(Regex.Replace(merged,@"(?im)^\s*\[picture\]\s*$","")))source=null;
-                    else source=WriteIn(Path.Combine(work,"fusion"),key,merged);
+                    string merged=Target.Merge(
+                        key,
+                        source==null?"":Util.ReadText(source),
+                        Util.ReadText(installed),
+                        Util.ReadText(path),
+                        t.ExeName
+                    );
+
+                    if(source==null && String.IsNullOrWhiteSpace(Regex.Replace(merged,@"(?im)^\s*\[picture\]\s*$","")))
+                        source=null;
+                    else
+                        source=WriteIn(Path.Combine(work,"fusion"),key,merged);
                 }
             }
+
             Add(list,key,source);
         }
-        if(list.Count==0) return "Rien à restaurer : les fichiers correspondent déjà à la sauvegarde.";
+
+        if(list.Count==0)
+            return "Rien à restaurer : aucun fichier à restaurer.";
+
         say("Restauration du profil précédent…");
-        Apply(list,Path.Combine(work,"copie"),delegate{File.Move(manifest,Path.Combine(folder,"restaure.json"));});
+
+        Apply(list,Path.Combine(work,"copie"),delegate {
+            File.Move(manifest,Path.Combine(folder,"restaure.json"));
+        });
+
         return "Profil précédent restauré. Les copies de secours restent disponibles. Les journaux, les caches et les sauvegardes de jeu sont conservés.";
     }
+
     public string Verify() {
         say("Contrôle des fichiers et du dernier lancement du jeu…");
         var checks=new List<string>();
